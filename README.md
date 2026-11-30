@@ -16,16 +16,16 @@ Getestet mit Claude Code 2.1.331 (`claude plugin test`, simulierte Antworten). D
 Im Terminal in einer Claude-Code-Sitzung:
 
 ```
-/plugin install auto-modell --marketplace <owner>/auto-modell
+/plugin install auto-modell --marketplace playtec101/auto-modell
 ```
 
 Aus einer Shell:
 
 ```
-claude plugin install auto-modell --marketplace <owner>/auto-modell
+claude plugin install auto-modell --marketplace playtec101/auto-modell
 ```
 
-In der Desktop-App: + neben dem Eingabefeld, Plugins, Add marketplace mit `<owner>/auto-modell`, dann Add plugin.
+In der Desktop-App: + neben dem Eingabefeld, Plugins, Add marketplace mit `playtec101/auto-modell`, dann Add plugin.
 
 ## Bedienung
 
