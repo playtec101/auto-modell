@@ -1,0 +1,1 @@
+{ "name": "auto-modell", "owner": { "name": "auto-modell" }, "plugins": [{ "name": "auto-modell", "source": "./" }] }
