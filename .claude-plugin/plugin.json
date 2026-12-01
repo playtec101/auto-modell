@@ -1,1 +1,1 @@
-{ "name": "auto-modell", "version": "0.1.0", "description": "Wählt Modell und Effort je Eingabe; das Modell im Menü ist die Obergrenze. Nach danniely/claude-auto-model (MIT).", "license": "MIT", "types": "./types/index.d.ts" }
+{ "name": "auto-modell", "version": "0.2.0", "description": "Wählt Modell und Effort je Eingabe; das Modell im Menü ist die Obergrenze. Nach danniely/claude-auto-model (MIT).", "license": "MIT", "types": "./types/index.d.ts" }
