@@ -21,6 +21,7 @@ Claude-Code-Plugin, das bei jeder Eingabe selbst Modell und Effort wählt: einfa
 2. **Entscheiden** (`turn.step`): Stufe und Menümodell ergeben Modell und Effort; die Entscheidung gilt für die ganze Eingabe. Modelle ohne Effort bekommen keinen.
 3. **Cache schonen**: Ab 90.000 Tokens Verlauf wird nicht mehr nach unten gewechselt, weil ein Wechsel den Prompt-Cache neu füllen müsste. In langen Sitzungen bleibt es deshalb beim stärkeren Modell, nur der Effort sinkt.
 4. **Anzeigen**: Die letzte Entscheidung steht über der Eingabezeile.
+5. **Blockarbeit** (`prompt.compose`): Solange die Modellwahl an ist, hängt das Plugin einen festen Abschnitt an die Systemanweisung: nur den betroffenen Block lesen und ändern, Gemeinsames an einer Stelle festlegen, große Arbeiten in Blöcke zerlegen, nichts doppelt laden. Der Text ist fest, damit der Prompt-Cache stabil bleibt.
 
 ### Neue Modelle
 

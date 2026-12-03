@@ -13,6 +13,12 @@ const KEEP = 90000
 const FAMILIES = ['haiku', 'sonnet', 'opus', 'fable']
 // Alias statt Version: Claude Code löst ihn auf das jeweils aktuelle Sonnet auf.
 const SONNET = 'sonnet'
+export const BLOCKARBEIT = `# Arbeit in Blöcken
+Wichtiger als das Modell ist eine sinnvolle Aufteilung. Für jede Änderung gilt:
+- Nur den betroffenen Block lesen und ändern (gezielt suchen, Ausschnitt mit Zeilenangabe lesen), nie ganze Dashboards, Konfigurationen oder große Dateien laden.
+- Gleiches nur einmal festlegen: wiederkehrende Teile als gemeinsame Vorlage oder Parameter an einer Stelle, Blöcke verweisen darauf.
+- Große Arbeiten in eigenständige Blöcke zerlegen, die einzeln gebaut und geprüft werden.
+- Was schon gelesen wurde, nicht erneut komplett holen.`
 const EFFORT: Record<Tier, Effort> = { einfach: 'low', normal: 'medium', schwer: 'high', sicher: 'high' }
 
 // Immer sicherheitsrelevant: Löschen und Entriegeln („gelöscht“ als Bericht nicht).
@@ -144,6 +150,14 @@ export const register: Register = on => {
   const exact = new Set<string>()
   // Sonst gilt die aktuelle Version der Reihe. Sonderfassungen wie „[1m]“ bleiben.
   const newest = (model: string): string => (exact.has(model) || model.includes('[') ? model : family(model) ?? model)
+
+  // Blockarbeit: kleine Ausschnitte statt ganzer Dateien.
+  // Fester Text, damit der Prompt-Cache stabil bleibt; gilt nur, wenn die Modellwahl an ist.
+  on('prompt.compose', async ($, e, next) => {
+    const result = await next(e)
+    if (!(await isOn($))) return result
+    return { sections: [...result.sections, { id: 'auto-modell:blockarbeit', text: BLOCKARBEIT, scope: 'session' as const }] }
+  })
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'auto-modell', description: 'Automatische Modellwahl: on | off | status' })

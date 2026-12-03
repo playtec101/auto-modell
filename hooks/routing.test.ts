@@ -286,3 +286,12 @@ test('Sonderfassung [1m] bleibt auch bei einfachen Aufgaben', async ($, on) => {
   await turn($, 'wieviel uhr ist es', `${O}[1m]`)
   expect(sent).toEqual([`${O}[1m] low`])
 })
+
+test('Blockarbeit steht in der Systemanweisung, nur wenn an', async ($, on) => {
+  engine(on, () => 1000)
+  on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'x', scope: 'shared' as const }] }))
+  const ids = async () => (await $.prompt.compose({ model: O, promptModel: O, surfaces: [], tools: [], outputStyle: null, traits: [] })).sections.map(s => s.id)
+  expect(await ids()).toEqual(['intro', 'auto-modell:blockarbeit'])
+  await $.command.run({ command: 'auto-modell', args: 'off' })
+  expect(await ids()).toEqual(['intro'])
+})
