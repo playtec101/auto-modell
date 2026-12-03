@@ -104,7 +104,7 @@ test('Neue Sitzung: Größe unbekannt, aber noch keine Antwort', async ($, on) =
   await turn($, 'wieviel uhr ist es')
   await turn($, 'Schalte den Alarm aus')
   await turn($, 'wieviel uhr ist es')
-  expect(sent).toEqual([`sonnet low`, `sonnet low`, `opus high`, `opus low`])
+  expect(sent).toEqual([`sonnet low`, `sonnet low`, `opus high`, `sonnet low`])
 })
 
 test('Fortgesetzte Sitzung: Größe unbekannt, Verlauf vorhanden', async ($, on) => {
@@ -156,7 +156,21 @@ test('Weitere Sicherheitswörter, aber nicht „natürlich“', async ($, on) =>
   await turn($, 'Tür entriegeln')
   await turn($, 'schreib die Zugangsdaten auf')
   await turn($, 'natürlich, wieviel uhr ist es')
-  expect(sent).toEqual([`opus high`, `opus high`, `opus high`, `sonnet low`])
+  // Bloßes Erwähnen ist keine Sicherheitsaufgabe, Ändern schon.
+  await turn($, 'prüf die Heizungsautomation')
+  await turn($, 'warum geht der Alarm nicht')
+  await turn($, 'stell die Heizung auf 21')
+  await turn($, 'wieviel Tokens hat das gekostet')
+  expect(sent).toEqual([`opus high`, `opus high`, `opus high`, `sonnet low`, `sonnet medium`, `sonnet medium`, `opus high`, `sonnet medium`])
+})
+
+test('Kurzbefehle sind sicher, Fragen und Fremdwörter nicht', async ($, on) => {
+  const { sent } = engine(on, () => 1000)
+  const sicher = ['Tür auf', 'Garagentor zu', 'Heizung hoch', 'Heizung 22', 'Alarm ausmachen', 'prüf Heizung und stell auf 21']
+  const normal = ['ob die Heizung an ist', '3 Dateien gelöscht', 'Dashboard auf 3 Spalten', 'Schlüsselwort für die Suche', 'Ist die Firewall an?', 'Portfreigabe prüfen', 'Zugangsdaten prüfen']
+  for (const t of [...sicher, ...normal]) await turn($, t)
+  expect(sent.slice(0, sicher.length).every(s => s === 'opus high')).toEqual(true)
+  expect(sent.slice(sicher.length).map(s => s === 'opus high')).toEqual(normal.map(() => false))
 })
 
 test('Gemischte Nachrichten: der eigene Text zählt', async ($, on) => {

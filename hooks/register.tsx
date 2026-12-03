@@ -7,14 +7,46 @@ import type { Decision, Effort, Tier } from '../types'
 // Eingaben werden nie heruntergestuft, ab KEEP Tokens bleibt der Cache warm.
 const last = atom({ plugin: 'auto-modell', key: 'last' } as const, null)
 
-const KEEP = 40000
+// Grundlast einer Sitzung (Systemtext, Werkzeuge, Memory) liegt schon bei rund 75000.
+// Darunter lohnt der Wechsel auf Sonnet noch, darüber bleibt das warme Modell mit weniger Effort.
+const KEEP = 90000
 const FAMILIES = ['haiku', 'sonnet', 'opus', 'fable']
 // Alias statt Version: Claude Code löst ihn auf das jeweils aktuelle Sonnet auf.
 const SONNET = 'sonnet'
 const EFFORT: Record<Tier, Effort> = { einfach: 'low', normal: 'medium', schwer: 'high', sicher: 'high' }
 
-const SICHER =
-  /(?<!na)tür|tuerschlo|haustuer|schloss|garagentor|gartentor|entriegel|unlock|alarm|rauchmelder|heizung|thermostat|klima|lösch|loesch|entfern|delete|passw|kennw|zugangsdaten|credential|secret|api.?key|token|schlüssel|schluessel|firewall|portfreigabe|authorized_keys|ssh|volume|speicherpool|backup|sicherheit/i
+// Immer sicherheitsrelevant: Löschen und Entriegeln („gelöscht“ als Bericht nicht).
+const IMMER = /entriegel|unlock|(?<!ge)l(ö|oe)sch|delete|entfern(e|en|t euch)?\b|authorized_keys|speicherpool/i
+// Zugangsdaten und Freigaben zählen, sobald sie in einem Auftrag stehen, nicht in einer Frage.
+const SENSIBEL =
+  /passw|kennw|zugangsdaten|credential|secret|api.?key|\btokens?\b|schl(ü|ue)ssel(?!wort)|firewall|portfreigabe/i
+// Sicherheitsgeräte und -dienste zählen nur, wenn etwas daran verändert werden soll.
+const GERAET = /t(ü|ue)r(en?)?\b|schloss\b|schlösser|garagentor|gartentor|alarm|rauchmelder|heizung|thermostat|klima|\bssh\b|volume|backup/i
+const AENDERN = new RegExp(
+  [
+    'schalt|(?<!ge)(ö|oe)ffne|schlie(ß|ss)|verriegel|sperr|\\b(um|ab)?stell|setz|dreh|änder|aender|aktivier|scharf|entschärf',
+    'deinstall|quittier|stumm|bestätig|stopp|auslös|freig(e|a)b|anpass|einricht|erweiter',
+    '(auf|zu|an|aus|ab)mach',
+    // Kurzbefehle: „Tür auf“, „Heizung hoch“, „Heizung 22“, „auf 21“, „21 Grad“.
+    '\\b(auf|zu|ab|an|aus|ein|hoch|runter|höher|niedriger|wärmer|kälter)[.!]?$',
+    '\\b\\d{1,2}([.,]\\d)?[.!]?$|\\bauf\\s*\\d|\\d\\s*(°|grad)',
+  ].join('|'),
+  'i',
+)
+// Fragen und Prüfaufträge ändern nichts: „warum geht der Alarm nicht“, „Portfreigabe prüfen“.
+const FRAGE_START = /^(warum|wieso|weshalb|woran|wo|wann|wer|ob|ist|sind|steht|stehen|läuft|laufen|geht|gehen|gibt|wie|wieviel|was|welche[rsmn]?|prüfe?|zeige?|check|schau)\b/i
+const FRAGE_ENDE = /(\?|\b(prüfen|zeigen|anzeigen|checken|nachsehen)[.!]?)$/i
+const isFrage = (clause: string): boolean => FRAGE_START.test(clause) || FRAGE_ENDE.test(clause)
+// Jeder Teilsatz zählt einzeln: „prüf die Heizung und stell sie auf 21“ enthält einen Auftrag.
+const TEILE = /(?<=[.!?;])\s+|,\s*|\s+(?:und|dann|danach|anschließend|außerdem)\s+/i
+const isSicher = (full: string): boolean => {
+  const text = content(full)
+  if (IMMER.test(text)) return true
+  const plain = inner(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  const auftraege = plain.split(TEILE).map(part => part.trim()).filter(part => part !== '' && !isFrage(part))
+  if (auftraege.some(part => SENSIBEL.test(part))) return true
+  return GERAET.test(plain) && auftraege.some(part => AENDERN.test(part))
+}
 const SCHWER = /architektur|refactor|konzept|vollcheck|prüfe? alles|ursache|fehleranalyse|migration|migrier|recherchier/i
 const FOLGE = /^(ja|nein|ok|okay|genau|passt|fertig)([ ,.!]|$)/i
 // „bitte“, „mach“ usw. nur als reine Folgeantwort: „mach das Licht an“ ist ein neuer Auftrag.
@@ -58,7 +90,7 @@ const short = (model: string): string => model.replace(/^claude-/, '')
 const label = (d: Decision): string => `auto · ${d.tier} → ${short(d.model)} · ${d.effort}${d.note ? ` (${d.note})` : ''}`
 
 async function classify($: EngineInterface, full: string, previous: Tier | undefined): Promise<Tier | undefined> {
-  if (SICHER.test(content(full))) return 'sicher'
+  if (isSicher(full)) return 'sicher'
   const text = inner(full).replace(NOTE, '').trim()
   // Leere Eingaben, Systemmeldungen und kurze Folgeantworten behalten die Stufe.
   if (text === '' || SYSTEM_TAG.test(text)) return previous

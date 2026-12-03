@@ -17,9 +17,9 @@ Claude-Code-Plugin, das bei jeder Eingabe selbst Modell und Effort wählt: einfa
 
 ## Wie es arbeitet
 
-1. **Einstufen** (`turn.start`): zuerst Sicherheits-Stichwörter, dann Stichwörter und Länge, dann kurze Folgeantworten („ok“, „mach weiter“) – sie behalten die Stufe davor. Alles andere ordnet Haiku mit einem Wort ein. Eingefügte Systemhinweise, Helfer-Rückmeldungen und der Rahmen von Nachrichten anderer Sitzungen zählen nicht als Auftrag.
+1. **Einstufen** (`turn.start`): zuerst Sicherheit (Löschen, Entriegeln immer; Geräte wie Tür, Alarm, Heizung nur bei einem Auftrag zum Ändern, nicht bei Fragen), dann Stichwörter und Länge, dann kurze Folgeantworten („ok“, „mach weiter“) – sie behalten die Stufe davor. Alles andere ordnet Haiku mit einem Wort ein. Eingefügte Systemhinweise, Helfer-Rückmeldungen und der Rahmen von Nachrichten anderer Sitzungen zählen nicht als Auftrag.
 2. **Entscheiden** (`turn.step`): Stufe und Menümodell ergeben Modell und Effort; die Entscheidung gilt für die ganze Eingabe. Modelle ohne Effort bekommen keinen.
-3. **Cache schonen**: Ab 40.000 Tokens Verlauf wird nicht mehr nach unten gewechselt, weil ein Wechsel den Prompt-Cache neu füllen müsste. In langen Sitzungen bleibt es deshalb beim stärkeren Modell, nur der Effort sinkt.
+3. **Cache schonen**: Ab 90.000 Tokens Verlauf wird nicht mehr nach unten gewechselt, weil ein Wechsel den Prompt-Cache neu füllen müsste. In langen Sitzungen bleibt es deshalb beim stärkeren Modell, nur der Effort sinkt.
 4. **Anzeigen**: Die letzte Entscheidung steht über der Eingabezeile.
 
 ### Neue Modelle
@@ -32,7 +32,7 @@ Claude-Code-Plugin, das bei jeder Eingabe selbst Modell und Effort wählt: einfa
 ## Warum
 
 - Ein starkes Modell für jede Kleinigkeit verbraucht unnötig Kontingent, ein kleines für alles macht bei schweren Aufgaben Fehler. Von Hand umschalten vergisst man.
-- Bei Haustür, Alarm, Heizung oder Löschen ist Sparen falsch, deshalb schlägt das Stichwort jede andere Regel.
+- Bei Haustür, Alarm, Heizung oder Löschen ist Sparen falsch, deshalb schlägt ein solcher Auftrag jede andere Regel. Fragen dazu („läuft die Heizung?“) brauchen kein Opus.
 - Feste Versionsnummern veralten, deshalb Kurznamen.
 
 ## Grenzen
